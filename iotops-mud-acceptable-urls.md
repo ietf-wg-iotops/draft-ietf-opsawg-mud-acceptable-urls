@@ -44,7 +44,6 @@ informative:
   I-D.ietf-opsawg-mud-tls:
   RFC9238:
   RFC7232:
-  RFC7234:
   IEEE_802.1AR-2018:
     title: 'IEEE Standard for Local and Metropolitan Area Networks -
     Secure Device Identity'
@@ -375,7 +374,7 @@ Static files on disk satisfy this requirement.
 MUD files generated from a database process might not.
 The use of ETag allows a MUD controller to more efficiently poll for changes in the file.
 
-A manufacturer should also serve MUD files with an HTTP Max-Age header as per {{Section 5.2.2.8 of RFC7234}}.
+A manufacturer SHOULD serve MUD files with an HTTP max-age Cache-Control directive as per {{Section 5.2.2.1 of RFC9111}}.
 
 The MUD controller should take the Max-Age as an indication of when to next poll for updates to the MUD file.
 Values of less than 1 hour, or more than 1 month should be considered out of range, and clamped into the range (1 hour, 1 month).
