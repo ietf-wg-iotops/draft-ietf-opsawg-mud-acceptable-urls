@@ -258,11 +258,15 @@ While the IDevID, DHCP and LLDP mechanisms only transmit a URL, there are
 some newer, not yet standardized proposals that would fetch an entire MUD
 file from the device, such as {{?I-D.jimenez-t2trg-mud-coap}}.
 
-The MUD-URL MUST always be an Absolute URI: see {{RFC3986}} section 4.3.
+The MUD-URL MUST always be an Absolute URI as defined in section 4.3. of
+[RFC3986].
 
 The URL found in the MUD-URL attribute is to be called the canonical MUD URL for the device.
 
 The MUD-SIGNATURE attribute in the MUD file SHOULD be a relative URI (see {{RFC3986}} section 4.2) with the (hierarchical) base URI for this reference being the MUD-URL attribute.
+
+In sections below, the path of the MUD-URL is to be extracted
+according to the syntax described in {{RFC3986, Section 3.3}}.
 
 When pinning the signature, the MUD manager SHOULD use the
 SubjectKeyIdentifier (SKI) {{!RFC5280, Section 4.2.1.2}} of the Certificate
@@ -278,15 +282,16 @@ certificates, as the certificates for this key expire.
 
 Subsequent MUD files are considered valid if:
 
-* they have the same initial Base-URI as the MUD-URL, but may have a different final part
+* they have the same initial Base-URI as the MUD-URL, but may have a different final `segment` in the path.
 * they are signed by an equivalent End Entity (same trusted CA and same Subject Name) as the "root" MUD file.
 
-Section 5.2 of {{RFC3986}} details many cases for calculating the Base-URI.
-
-Section 3.3 of {{RFC3986}} explains how the different parts of the URL are
+Section 5.2 of {{RFC3986}} details many cases for calculating the Base-URI,
+while Section 3.3 of {{RFC3986}} explains how the different parts of the URL are
 described.
-As explained in that section, a _path_ component consists of a series of
-_segment_ seperated by slash ("/") characters.
+
+   A path consists of a sequence of path segments separated by a slash
+   ("/") character.
+
 The new URL is considered acceptable if it contains the same series of
 segments in its path, excepting that the last segment may be different.
 
