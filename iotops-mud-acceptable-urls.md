@@ -1,7 +1,7 @@
 ---
 title: Authorized update to MUD URLs
 abbrev: mud-acceptable-urls
-docname: draft-ietf-iotops-mud-acceptable-urls-03
+docname: draft-ietf-iotops-mud-acceptable-urls-04
 
 ipr: trust200902
 area: Operations
@@ -44,7 +44,6 @@ informative:
   I-D.ietf-opsawg-mud-tls:
   RFC9238:
   RFC7232:
-  RFC7234:
   IEEE_802.1AR-2018:
     title: 'IEEE Standard for Local and Metropolitan Area Networks -
     Secure Device Identity'
@@ -175,7 +174,7 @@ MUD URLs can come from a number of sources:
 * LLDP TLV
 * {{RFC9238}} standardizes scanning MUD URLs from QRcodes.
 
-The IDevID mechanism provides a URL that is asserted cryptographically by a manufacturer.
+The IDevID {{IEEE_802.1AR-2018}} mechanism provides a URL that is asserted cryptographically by a manufacturer.
 However, it is difficult for manufacturers to update the IDevID of a device which is already in a box.
 
 The DHCP and LLDP mechanisms are not signed, but are asserted by the device.
@@ -259,11 +258,15 @@ While the IDevID, DHCP and LLDP mechanisms only transmit a URL, there are
 some newer, not yet standardized proposals that would fetch an entire MUD
 file from the device, such as {{?I-D.jimenez-t2trg-mud-coap}}.
 
-The MUD-URL MUST always be an Absolute URI: see {{RFC3986}} section 4.3.
+The MUD-URL MUST always be an Absolute URI as defined in section 4.3. of
+[RFC3986].
 
 The URL found in the MUD-URL attribute is to be called the canonical MUD URL for the device.
 
 The MUD-SIGNATURE attribute in the MUD file SHOULD be a relative URI (see {{RFC3986}} section 4.2) with the (hierarchical) base URI for this reference being the MUD-URL attribute.
+
+In sections below, the path of the MUD-URL is to be extracted
+according to the syntax described in {{RFC3986, Section 3.3}}.
 
 When pinning the signature, the MUD manager SHOULD use the
 SubjectKeyIdentifier (SKI) {{!RFC5280, Section 4.2.1.2}} of the Certificate
@@ -279,15 +282,16 @@ certificates, as the certificates for this key expire.
 
 Subsequent MUD files are considered valid if:
 
-* they have the same initial Base-URI as the MUD-URL, but may have a different final part
+* they have the same initial Base-URI as the MUD-URL, but may have a different final `segment` in the path.
 * they are signed by an equivalent End Entity (same trusted CA and same Subject Name) as the "root" MUD file.
 
-Section 5.2 of {{RFC3986}} details many cases for calculating the Base-URI.
-
-Section 3.3 of {{RFC3986}} explains how the different parts of the URL are
+Section 5.2 of {{RFC3986}} details many cases for calculating the Base-URI,
+while Section 3.3 of {{RFC3986}} explains how the different parts of the URL are
 described.
-As explained in that section, a _path_ component consists of a series of
-_segment_ seperated by slash ("/") characters.
+
+   A path consists of a sequence of path segments separated by a slash
+   ("/") character.
+
 The new URL is considered acceptable if it contains the same series of
 segments in its path, excepting that the last segment may be different.
 
@@ -297,71 +301,75 @@ any URL that starts with `http://example.com/hello/there/` would be acceptable, 
 
 One problem with these small changes is that malware could still express a
 MUD file that was previously valid, but which should no longer considered
-accurate.
-This is a rollback attack.
+accurate: This is a rollback attack.
+
 This might result in the malware being able to reach destinations that turned
 out to be a mistake; a security fault.
+
 In order to combat this, MUD managers SHOULD keep track of the list of
-MUD-URLs that they have successfully retrieved, and if a device ever suggests a URL that was
-previously used, then the MUD manager should suspect that is a rollback attack.
-MUD managers are not typically resource constrained, and while the
-list of URLs could grow without bound, it is unlikely to be a burden.
-A site with thousands of similar devices could keep a common list of URLs.
+MUD-URLs that they have successfully retrieved, and if a device ever suggests a URL that was previously used, then the MUD manager should suspect that is a rollback attack.
+
+MUD managers are not typically resource constrained, and while the list of URLs could  grow without bound, it is unlikely to be a burden.
+A site with many similar devices (thousands of light bulbs in a building, for instance) wwill typically extract the device type into a common device class.
 
 ## Big Changes to the MUD URL
 
-Once a new MUD file is accepted, either by reloading an existing file from
-the same URL, or via the Small Changes mechanism described above, then the
-MUD-URL attribute in this file becomes the new canonical MUD file.
+Once a new MUD file is accepted (the signature being valid), either by reloading an existing file from the same URL, or via the Small Changes mechanism described above,  then the MUD-URL attribute in this file becomes the new canonical MUD URL.
+
 The contained MUD-URL attribute in the file need not be related in any way to
 the existing MUD-URL.
-
-As a result, any subsequent updates MUST be relative to the new MUD-URL in
-this file.
+As a result, any subsequent updates MUST be relative to the new MUD-URL in this file.
 
 This rule enables the location of the MUD file to change over time based upon
-the needs of the organization.
+the needs of the manufacturing organization.
 
 ## Merger, Acquisitions and Key Changes
 
 The above process allows for a manufacturer to rework its file structure.
-They can change web server host names, so long as they retain the old structure long enough for  all devices to upgrade at least once.
+They can change web server host names, so long as they retain the old structure long enough for all devices to upgrade at least once.
 
 The process also allows a manufacturer to change the EE certificate and Certification Authority used for signing.
 
 ### Changing file structure {#file-structure-change}
 
-A manufacturer has been hosting a MUD file at `https://example.com/household/products/mudfiles/toaster.json`
+Consider a manufacturer that has been hosting a MUD file at `https://example.com/household/products/mudfiles/toaster.json`
 and wishes to move it to `https://example.com/mudfiles/toasters/model1945/mud.json`
 
 The manufacturer creates a new MUD file at the new location.
+(Newly created devices can immediately reference the new location)
 
-Then the manufacturer changes the MUD-URL contained with the files at the old location to have a value of `https://example.com/mudfiles/toasters/model1945/mud.json`
-Note that in order for MUD controllers to reload the old file, it MUST have been served with an appropriate ETag, and appropriate Expires or Cache Control headers {{?RFC9111, Section 5.3}}.
-If control over caching is not possible for the manufacturer, then they need to do this in two steps, with the first step creating a new MUD file at an acceptable location (in the above example, perhaps: `https://example.com/household/products/mudfiles/toaster0.json` ).
+Then the manufacturer changes the MUD-URL contained with the files at the old location
+(`toaster.json`) to have a value of `https://example.com/mudfiles/toasters/model1945/mud.json`
+
+Note that in order for MUD controllers to reload the old file, it MUST have been served with an appropriate ETag {{!RFC9110, Section 8.8.3}}, and appropriate Expires or Cache Control headers {{!RFC9111}}
+
+A compliant MUD Controller SHOULD look peridcally for updates to the MUD file based upon the Expires header.
+
+If control over caching and expiry times is not possible for the manufacturer, then in order to reliably deploy the new content required to make this URL change, they would need to do this in two steps, with the first step creating a new MUD file at an acceptable location (in the above example, perhaps: `https://example.com/household/products/mudfiles/toaster0.json` ).
 The device then will have to do two firmware updates: one to switch to the intermediate URL, and a second one to switch to the desired final URL.
 
 The manufacturer must continue to serve the files from the old location for some time, or to return an HTTP 301 (Moved Permanently) redirecting to the new location.
 
 ### Changing hosting URLs
 
-A manufacturer has been hosting a MUD file at `https://example.com/household/products/mudfiles/toaster.json`
+Consider a manufacturer has been hosting a MUD file at `https://example.com/household/products/mudfiles/toaster.json`
 and wishes to move it to `https://mud.example/hosthold/products/mudfiles/toaster.json`
 
 The scenario is much the same as for {{file-structure-change}}, and can be handled in the same fashion.
 This situation is likely to occur when one company acquires another.
 
-Note, however, that a 301 Redirect that changed the hostname SHOULD NOT be accepted by MUD controllers.
+Note, however, that a 301 Redirect that changes the hostname SHOULD NOT be accepted by MUD controllers.
+The change of hostname MUST be done by obtaining a new MUD file with a valid signature.
 
 ### Changing Signing Authority
 
-A manufacturer has been signing MUD files using an EE Certificate with subjectAltName foo.example, issued by an internal Certification Authority BAZ.
+Consider a manufacturer has been signing MUD files using an EE Certificate with subjectAltName foo.example, issued by an internal Certification Authority BAZ.
 
-The manufacturer wishes to begin signing with an EE Certificate with subjectAltname foo.example, but now signed by a public CA (call it: Fluffy).
+The manufacturer wishes to begin signing with an EE Certificate with subjectAltname foo.example, but now signed by a public CA (call it: Fluffy CA).
 
 The manufacturer first creates a new MUD file with a new detached signature file.
-Within this signature file, the manufacturer places a certificate chain: Internal-CA BAZ->Fluffy,
-and then the Fluffy Certificate, and then the foo.example certificate issued from Fluffy.
+Within this signature file, the manufacturer places a certificate chain: Internal-CA BAZ->Fluffy, and then the Fluffy Certificate, and then the foo.example certificate issued from Fluffy.
+This is the oldWithNew step described in {{?RFC9483, Section 4.3.2}}.
 
 This supports changing certification authorities, but it does not support changing the Subject Name of the signing entity.
 
@@ -375,14 +383,12 @@ Static files on disk satisfy this requirement.
 MUD files generated from a database process might not.
 The use of ETag allows a MUD controller to more efficiently poll for changes in the file.
 
-A manufacturer should also serve MUD files with an HTTP Max-Age header as per {{Section 5.2.2.8 of RFC7234}}.
+A manufacturer SHOULD serve MUD files with an HTTP max-age Cache-Control directive as per {{Section 5.2.2.1 of RFC9111}}.
 
-The MUD controller should take the Max-Age as an indication of when to next poll for updates to the MUD file.
-Values of less than 1 hour, or more than 1 month should be considered out of range, and clamped into the range (1 hour, 1 month).
+The MUD controller should take the max-age directive as an indication of when to next poll for updates to the MUD file.
+Values of less than 1 hour, or more than 1 month SHOULD be considered out of range, and clamped into the range (1 hour, 1 month).
 
 MUD controllers SHOULD add some random jitter to the timing of their requests.
-MUD controllers MAY use a single HTTP(S)/1.1 connection to retrieve all resources at the same destination.
-
 
 # Privacy Considerations
 
