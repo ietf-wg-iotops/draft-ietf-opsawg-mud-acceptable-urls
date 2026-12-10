@@ -53,7 +53,7 @@ informative:
     seriesinfo:
       IEEE: 802.1AR-2018
       DOI: 10.1109/IEEESTD.2018.8423794
-    uri: https://ieeexplore.ieee.org/document/8423794
+    target: https://ieeexplore.ieee.org/document/8423794
   boycrieswolf:
     title: "The Boy Who Cried Wolf"
     target: "https://fablesofaesop.com/the-boy-who-cried-wolf.html"
