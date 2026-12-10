@@ -174,7 +174,7 @@ MUD URLs can come from a number of sources:
 * LLDP TLV
 * {{RFC9238}} standardizes scanning MUD URLs from QRcodes.
 
-The IDevID mechanism provides a URL that is asserted cryptographically by a manufacturer.
+The IDevID {{IEEE_802.1AR-2018}} mechanism provides a URL that is asserted cryptographically by a manufacturer.
 However, it is difficult for manufacturers to update the IDevID of a device which is already in a box.
 
 The DHCP and LLDP mechanisms are not signed, but are asserted by the device.
